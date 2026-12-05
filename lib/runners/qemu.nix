@@ -280,12 +280,15 @@ lib.warnIf (mem == 2048 && machine == "microvm") ''
       "-device" "virtio-mem-pci,id=vm0,memdev=vmem0,requested-size=${toString hotpluggedMem}M"
     ] ++
     builtins.concatMap ({ image, letter, serial, direct, readOnly, ... }:
-      [ "-drive"
+      [
+        "-object"
+        "iothread,id=iothread${letter}"
+        "-drive"
         "id=vd${letter},format=raw,file=${image},if=none,aio=${aioEngine},discard=unmap${
           lib.optionalString direct ",cache=none"
         },read-only=${if readOnly then "on" else "off"}"
         "-device"
-        "virtio-blk-${devType},drive=vd${letter}${
+        "virtio-blk-${devType},drive=vd${letter},iothread=iothread${letter},queue-size=1024,config-wce=false${
           lib.optionalString (serial != null) ",serial=${serial}"
         }"
       ]
